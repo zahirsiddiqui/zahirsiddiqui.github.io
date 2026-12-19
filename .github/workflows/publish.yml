@@ -1,0 +1,35 @@
+name: Publish site
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Copy the published site files
+        run: |
+          git clone --depth 1 https://github.com/zahirsiddiqui/site.git /tmp/site
+          rm -rf /tmp/site/.git /tmp/site/functions /tmp/site/admin.html
+          find . -maxdepth 1 -mindepth 1 ! -name .git ! -name .github -exec rm -rf {} +
+          cp -R /tmp/site/. .
+          touch .nojekyll
+
+      - name: Commit and push
+        run: |
+          git config user.name "zahir"
+          git config user.email "zs215277@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Site is already up to date."
+          else
+            git commit -m "Publish site files"
+            git push
+          fi
